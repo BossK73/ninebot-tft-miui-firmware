@@ -33,6 +33,13 @@
 
 ## 一、更新记录
 
+### 2026-12-28 - v1.7.1 固件、刷写工具（智能续航 v2 / 跳过开机动画 / 长按滚轮快捷键）与主题升级
+
+- **智能续航 v2：电池安时锚定 · 长期稳态电耗与冬夏温降解耦（`miosflasher v1.7.1` 卡片 4「智能续航 v2」面板）**：支持通过 Wi-Fi Direct `16869` 写入车辆标称电池容量（`10.0 ~ 250.0 Ah`，如 `57 / 120 / 140`，写入 `0` 即关闭并恢复原厂续航）、查询学习状态与一键重置曲线；优先采用 `DIS 0x01:0x3E` BMS 实测电流（无库仑计车型自动回退 `P / V_live` 真实电压反推）按 `500 m` 距离块学习 `ALL / COLD (≤5°C) / WARM (≥22°C)` 三通道长周期稳态电耗 `mAh/km`，自动区分低温未重标定（Type-I）与自带温补（Type-II）电池解耦冬夏温降；骑行过程平稳单调不乱跳、动能回收只减缓掉电斜率绝不反向涨续航，经 `/data/mios/rng_{a,b}.bin` 双备份掉电保存，启用后全局自动接管内置 UI 与全部外置 `.ntm` 主题的续航显示
+- **新增「跳过开机动画」菜单开关与掉电记忆（`设置 → 仪表设置 → 跳过开机动画`）**：开启后，车辆上电开机与手动切换主题均直接跳过 `.ntm` 开机片头动画、零闪帧直达主驾驶舱界面（完整保留新主题 30 帧防砖验证）；[`themes/xiaomi_os.ntm`](themes/xiaomi_os.ntm) 与 [`themes/eva_system01.ntm`](themes/eva_system01.ntm) 同步预烘焙更新，内置 XIP 扩展字库补齐「画」字覆盖全部动态标题主题
+- **新增「长按滚轮 (1 秒)」第 3 路独立快捷键 & 自定义键上电防误触保护**：`设置 → 车辆控制 → 自定义快捷键` 新增第 3 行 **`长按滚轮 (1秒)`**（默认关闭，可选 `25码限速开关` / `切换仪表主题` / `主题自定义`，仅在主仪表界面生效防弹窗误触，无物理 `*` 键车型亦可直接使用）；同时为物理自定义按键增加上电/唤醒 `1600 ms` 静默防抖保护，消除关机跨上电重传或手把电平抖动误触发
+- **升级提醒**：因系统分区（XIP）空间不足，固件内置默认 MiOS 已无法继续大规模扩展，**强烈建议刷机后导入置顶全量版 `xiaomi_os.ntm` 体验完整 MiOS 主题**；本版 `xiaomi_os.ntm` 与 `eva_system01.ntm` 均已更新，更新主题前请在 `miosflasher` 中**先切回内置或主动删除旧主题槽位**后再上传启用新版
+
 ### 2026-12-26 - v1.7.0 固件、刷写工具与「小米澎湃 OS · 光域」赛道测速大版本升级
 
 - **车把自定义快捷键独立短按 / 长按配置 & NTM1 按键事件透传（`EXT 292..296`）**：物理自定义快捷键拆分独立短按（`< 1s`）与长按（`≥ 1s`）掉电记忆配置——**长按默认一键开关「25 码限速模式」**（亦可改为「主题自定义」或「关闭」，与短按动作互不干扰）；**短按**在车型原有车控功能基础上新增 **「切换仪表主题」** 与 **「主题自定义」**，并向 NTM1 开放自定义短/长按与返回键序号寄存器（`EXT 292..296`）
@@ -152,39 +159,39 @@ OTA 打包件（ZIP 容器），结构与此前一致，共 4 个 NuttX 镜像 +
 
 | 包内文件 | 大小 | 变化 |
 | :-- | --: | :-- |
-| `nuttx_ap.bin` | 2,425,600 | **已更新**，切换原厂 `0x91 -> 0x94` 扩展读协议稳定获取 DIS 实时总压与电流 |
+| `nuttx_ap.bin` | 2,425,600 | 同 v1.7.0 AP（原厂 `0x91 -> 0x94` 扩展读协议获取 DIS 实时总压与电流） |
 | `nuttx_a7.bin` | 197,092 | 同此前 A7 |
 | `nuttx_ota.bin` | 507,468 | 同此前引导镜像 |
-| `nuttx_a7_psram_xip.bin` | 4,698,116 | **已更新**，新增自定义快捷键独立短/长按配置、`EXT 290..296` 能耗与按键接口及内置兜底 UI 精简 |
+| `nuttx_a7_psram_xip.bin` | 4,698,116 | **已更新**，新增智能续航 v2、「跳过开机动画」开关与「长按滚轮 (1秒)」快捷键 |
 
 ```text
-文件大小 : 4,156,779 字节
-SHA-256  : 3BF0D7548CEE21C1129E62CE8E591570EDC0DCAECDFAD8F0909A10778386FDED
+文件大小 : 4,165,157 字节
+SHA-256  : D150FBF27FFCCF94C002F0DA34424456D1D4E997369B519F3092E631F6BF8EEF
 ```
 
 ### 2. 刷写工具：`apk/miosflasher.apk`
 
 安卓端固件刷写工具，申请 `BLUETOOTH_LE` / `WIFI_DIRECT` / 定位与网络权限，用于与仪表建立通道并推送固件包；内置置顶 **小米澎湃 OS · 光域（MiOS 全量版）** 以及 **EVA 战术蜂窝**、**BMW iDrive 8**、**KTM 赛道 · 大数字** 共四套 `.ntm` 主题一键上传。
 
-> **⬇ 直接下载（Release）**：[`miosflasher_v1.7.0.apk`](https://github.com/ampm801031-ux/ninebot-tft-miui-firmware/releases/download/v1.7.0/miosflasher_v1.7.0.apk)
-> ｜ [Release 说明页](https://github.com/ampm801031-ux/ninebot-tft-miui-firmware/releases/tag/v1.7.0)
+> **⬇ 直接下载（Release）**：[`miosflasher_v1.7.1.apk`](https://github.com/ampm801031-ux/ninebot-tft-miui-firmware/releases/download/v1.7.1/miosflasher_v1.7.1.apk)
+> ｜ [Release 说明页](https://github.com/ampm801031-ux/ninebot-tft-miui-firmware/releases/tag/v1.7.1)
 
 ```text
-文件大小 : 16,628,038 字节
-SHA-256  : 4FBC9A40FF43FA5795114BAC13BAA8865D7868EBF4BA639447410F0E93B44071
+文件大小 : 16,646,150 字节
+SHA-256  : 23CD83B41C8BF2C90D6878ED9EC08C1C98CFA33EFE4446995211305C5B1BD71D
 ```
 
 ### 3. 内置主题包：`themes/*.ntm`
 
 > 💡 **着重说明**：由于仪表原厂系统分区（XIP）剩余空间不足，固件内置的默认 MiOS 界面已无法继续大规模扩展字库、图层与复杂动效。**强烈推荐刷机后直接导入置顶第 1 位的 [`themes/xiaomi_os.ntm`](themes/xiaomi_os.ntm) 全量版主题包，即可享受完整体的 MiOS 主题视觉与全套动效！**
-> 🏁 **小米主题「赛道测速」快捷按键提示**：启用 `xiaomi_os.ntm` 后，请前往仪表 **「设置 → 车辆控制 → 自定义快捷键」** 将**短按**切换为 **「主题自定义」**，驻车时短按车把自定义按键即可快捷进入小米主题的 **SU7 Ultra「赛道测速」弹射起步秒表**（无车把自定义按键的车型也可在「设置 → 仪表设置 → 赛道测速 ULTRA」中直接进入）。
+> 🏁 **小米主题「赛道测速」快捷按键提示**：启用 `xiaomi_os.ntm` 后，请前往仪表 **「设置 → 车辆控制 → 自定义快捷键」** 将**短按**（或**长按滚轮 1 秒**）切换为 **「主题自定义」**，驻车时即可一键快捷进入小米主题的 **SU7 Ultra「赛道测速」弹射起步秒表**（也可在「设置 → 仪表设置 → 赛道测速 ULTRA」中直接进入）。
 
-以下四套 `NTM1` 主题包均已随 `v1.7.0` 同步发布并直接内置于 `miosflasher v1.7.0`（支持一键上传，亦可单独下载手动导入）：
+以下四套 `NTM1` 主题包均已随 `v1.7.1` 同步发布并直接内置于 `miosflasher v1.7.1`（支持一键上传，亦可单独下载手动导入）：
 
 | 主题包 | 显示名 | 大小 | SHA-256 |
 | :-- | :-- | --: | :-- |
-| [`themes/xiaomi_os.ntm`](themes/xiaomi_os.ntm) | **小米澎湃 OS · 光域（MiOS 全量版 · 推荐导入）**（新增 SU7 Ultra「赛道测速」弹射起步秒表双入口、四栏功率/电压卡片、行驶平均能耗 `Wh/km` 与本次行程防闪烁，含独立「主题管理」一级菜单、实时充电电压功率与风味超级岛） | 868,600 字节 | `6BFCE2B6486D51DE5BFBF761A129DE78B257E4D16BC8621B65090E365D2E3868` |
-| [`themes/eva_system01.ntm`](themes/eva_system01.ntm) | **EVA 战术蜂窝**（升级设置左侧独立「主题管理」一级菜单，含 `E/C/F/D/ES/S` 全车型档位适配、双态来电/通话弹窗、红色氮气「倒車中」动画与 0Hz 防闪烁设置页） | 473,620 字节 | `E80EA5E6D96458D6EF809E499B2CD52168902905ED93574C370896FC480F5860` |
+| [`themes/xiaomi_os.ntm`](themes/xiaomi_os.ntm) | **小米澎湃 OS · 光域（MiOS 全量版 · 推荐导入）**（适配「跳过开机动画」菜单项，含 SU7 Ultra「赛道测速」弹射起步秒表、四栏功率/电压卡片、行驶平均能耗 `Wh/km`、独立「主题管理」一级菜单、实时充电电压功率与风味超级岛） | 869,600 字节 | `D20FF38A8A3E098BBC0066A6718031218421D859D4EEADE8C3E95005C401BF05` |
+| [`themes/eva_system01.ntm`](themes/eva_system01.ntm) | **EVA 战术蜂窝**（适配「跳过开机动画」菜单项与独立「主题管理」一级菜单，含 `E/C/F/D/ES/S` 全车型档位适配、双态来电/通话弹窗、红色氮气「倒車中」动画与 0Hz 防闪烁设置页） | 474,428 字节 | `E4F666BF547A337B6CD5F41B49931E2565B7B68D234B0590CA296D9DEE9BA2AE` |
 | [`themes/bmw_id8.ntm`](themes/bmw_id8.ntm) | **BMW iDrive 8**（升级设置左侧独立「主题管理」一级菜单） | 961,528 字节 | `BA476951B4CDB0FC5DBADF4D528B89354E91F66129DD672A3A47207DE6C5FC71` |
 | [`themes/ktm_track_big.ntm`](themes/ktm_track_big.ntm) | **KTM 赛道 · 大数字**（升级设置左侧独立「主题管理」一级菜单） | 495,280 字节 | `422D723A6F079C358E5A325CBE1919559D1780C13B4090E8A6D898F03E87C565` |
 
@@ -201,7 +208,7 @@ SHA-256  : 4FBC9A40FF43FA5795114BAC13BAA8865D7868EBF4BA639447410F0E93B44071
 
 主题包 `.ntm` 不能直接放进手机里的普通文件夹就完事，**必须通过刷写软件 `miosflasher` 上传到 TFT 仪表**，流程如下：
 
-1. **装软件**：安装 [`apk/miosflasher.apk`](apk/miosflasher.apk)（[Release 直链下载](https://github.com/ampm801031-ux/ninebot-tft-miui-firmware/releases/download/v1.7.0/miosflasher_v1.7.0.apk)），安装时允许「未知来源应用」。
+1. **装软件**：安装 [`apk/miosflasher.apk`](apk/miosflasher.apk)（[Release 直链下载](https://github.com/ampm801031-ux/ninebot-tft-miui-firmware/releases/download/v1.7.1/miosflasher_v1.7.1.apk)），安装时允许「未知来源应用」。
 2. **授权**：首次打开授予 **蓝牙 / 附近设备 / 定位** 权限，否则扫描不到仪表。
 3. **准备仪表**：TFT 仪表通电点亮、保持未锁车状态，手机靠近仪表（1～2 米内）。
 4. **打开刷写软件并连接**：在 `miosflasher` 内扫描设备，选中目标 TFT 仪表并建立 Wi-Fi Direct 直连。
@@ -279,7 +286,7 @@ SHA-256  : 4FBC9A40FF43FA5795114BAC13BAA8865D7868EBF4BA639447410F0E93B44071
 | 固件 | 大小 | SHA-256（前 16 位） | 备注 |
 | :-- | --: | :-- | :-- |
 | `tft_2.5.15_firmware.bin` | 4,116,326 | `E4FE099CA788B1B9` | 初版米系固件 |
-| `firmware/mios-tft.bin` | 4,156,779 | `3BF0D7548CEE21C1` | v1.7.0，新增自定义快捷键独立短/长按配置与按键/能耗接口、AP 原厂 0x91->0x94 实时电压电流桥接，升级小米主题 SU7 Ultra 赛道测速 |
+| `firmware/mios-tft.bin` | 4,165,157 | `D150FBF27FFCCF94` | v1.7.1，新增智能续航 v2 安时锚定温降解耦学习、「跳过开机动画」开关与「长按滚轮 (1秒)」独立快捷键，同步更新小米与 EVA 主题 |
 
 ---
 
